@@ -29,6 +29,8 @@ dependencies {
 	implementation("com.nimbusds:nimbus-jose-jwt")
 	// OpenAPI / Swagger UI for WebFlux (not managed by the Boot BOM, so versioned here).
 	implementation("org.springdoc:springdoc-openapi-starter-webflux-ui:2.8.17")
+	// Reactive Redis: distributed rate-limit backend (ratelimit.backend=redis).
+	implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 	implementation("io.projectreactor.kotlin:reactor-kotlin-extensions")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
@@ -41,6 +43,7 @@ dependencies {
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
 	testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test")
 	testImplementation("io.mockk:mockk:1.13.13")
+	testImplementation("org.testcontainers:junit-jupiter")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -54,6 +57,8 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 	// Dedicated test secret so tests never depend on a committed default.
 	environment("JWT_SECRET", "integration-test-secret-that-is-at-least-32-bytes-long")
+	// Disable rate limiting for the suite; RateLimitIntegrationTest re-enables it explicitly.
+	environment("RATELIMIT_ENABLED", "false")
 	finalizedBy(tasks.jacocoTestReport)
 }
 

@@ -15,3 +15,16 @@ security:
     secret: ${JWT_SECRET:}
     expiration: 1h
     issuer: customermanagement
+
+ratelimit:
+  # Per-client-IP token-bucket limits. Set RATELIMIT_ENABLED=false to turn off.
+  enabled: ${RATELIMIT_ENABLED:true}
+  # Storage backend: 'memory' (single instance / local) or 'redis' (shared / distributed).
+  # The prod profile switches this to redis.
+  backend: ${RATELIMIT_BACKEND:memory}
+  auth:
+    capacity: 10
+    refill-period: 1m
+  general:
+    capacity: 100
+    refill-period: 1m

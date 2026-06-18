@@ -1,5 +1,6 @@
 package com.allica.customermanagement.security
 
+import com.allica.customermanagement.ratelimit.RateLimitProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -25,7 +26,7 @@ import javax.crypto.spec.SecretKeySpec
 
 @Configuration
 @EnableWebFluxSecurity
-@EnableConfigurationProperties(JwtProperties::class)
+@EnableConfigurationProperties(JwtProperties::class, RateLimitProperties::class)
 class SecurityConfig {
 
     @Bean
@@ -48,6 +49,9 @@ class SecurityConfig {
                     "/webjars/**",
                 ).permitAll()
                 it.pathMatchers("/api/admin/**").hasRole("ADMIN")
+                // Customers: any authenticated user can read; only ADMIN can modify.
+                it.pathMatchers(HttpMethod.GET, "/api/customers/**").hasAnyRole("USER", "ADMIN")
+                it.pathMatchers("/api/customers/**").hasRole("ADMIN")
                 it.anyExchange().authenticated()
             }
             .oauth2ResourceServer { resourceServer ->

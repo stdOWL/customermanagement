@@ -1,0 +1,9 @@
+# Production profile: shared, distributed rate-limit state in Redis.
+ratelimit:
+  backend: redis
+
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
