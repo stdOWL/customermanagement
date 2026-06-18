@@ -30,9 +30,35 @@ How AI (Claude) was used to build this service.
 - Seeded `admin` / `admin123` and `user` / `user123`
 - Swagger UI / OpenAPI docs (`/swagger-ui.html`, `/v3/api-docs`) with a JWT **Authorize** button
 - Postman collection + environment (`postman/`) with tests, organized into Auth / User / Admin / Docs folders
+- Per-IP rate limiting (token bucket) as a filter ahead of security: strict on `/api/auth/**`, looser elsewhere; returns 429 + `Retry-After`. Pluggable backend — in-memory locally, **Redis** in prod (`ratelimit.backend`)
 
 **Process:** clarify → implement → test → AI adversarial self-review → fix → re-verify.
 
 **Review fixes:** removed committed JWT secret (fail-fast on `JWT_SECRET`), moved BCrypt off the event loop, closed a login-timing enumeration gap, enforced the JWT issuer, fixed `expiresIn`, declared Nimbus explicitly, added test cases. *(2 false-positive findings were rejected.)*
 
-**Result:** 27 tests pass · 97.7% / 93.8% coverage · Postman 20/20 assertions (Newman). Deferred: revoking disabled users before token expiry.
+**Result:** 42 tests pass · Postman 20/20 assertions (Newman). Deferred: revoking disabled users before token expiry.
+
+## Phase 2 — Customer Management (CRUD + search)
+
+**Asked for:** customer CRUD with search/pagination; ADMIN writes, both roles read.
+
+**Decisions**
+
+| Choice | Picked |
+|---|---|
+| Authorization | ADMIN writes; USER + ADMIN read |
+| Listing | search (name/email) + pagination + sort |
+| Insert / concurrency | `@Version` (null ⇒ new row) → INSERT + optimistic locking |
+
+**Built**
+
+- `customers` table + `Customer` entity + R2DBC coroutine repository
+- `POST` / `GET /{id}` / `PUT /{id}` / `DELETE /{id}` under `/api/customers`
+- `GET /api/customers` with `search`, `page`, `size`, `sort` (R2dbcEntityTemplate + count)
+- Bean-validated request DTOs; `404` not-found and `409` duplicate-email handling
+- Role-based access wired in `SecurityConfig`; Swagger picks up the endpoints automatically
+- Postman: **Customers** folder (create → get → list → update → USER-403 → delete) with tests
+
+**Process:** same as Phase 1 — clarify → implement → unit + integration tests → verify with Newman.
+
+**Result (project total):** 62 tests pass · 97.8% instr / 75.7% branch coverage · Postman 30/30 assertions (Newman).
