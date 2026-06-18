@@ -8,7 +8,6 @@ import org.springframework.data.relational.core.query.Query
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
-import java.time.LocalDateTime
 import java.util.UUID
 
 @Service
@@ -16,9 +15,9 @@ class CustomerService(
     private val repository: CustomerRepository,
     private val template: R2dbcEntityTemplate,
 ) {
+    // created_by / created_at / last_modified_by / updated_at are filled by R2DBC auditing.
     suspend fun create(request: CustomerRequest): Customer {
         if (repository.existsByEmail(request.email)) throw emailConflict()
-        val now = LocalDateTime.now()
         return repository.save(
             Customer(
                 id = UUID.randomUUID(),
@@ -26,9 +25,6 @@ class CustomerService(
                 lastName = request.lastName,
                 email = request.email,
                 phone = request.phone,
-                createdAt = now,
-                updatedAt = now,
-                version = null,
             ),
         )
     }
@@ -40,19 +36,20 @@ class CustomerService(
         if (request.email != existing.email && repository.existsByEmail(request.email)) {
             throw emailConflict()
         }
+        // The audit_log row for this update is written by the DB trigger on customers.
         return repository.save(
             existing.copy(
                 firstName = request.firstName,
                 lastName = request.lastName,
                 email = request.email,
                 phone = request.phone,
-                updatedAt = LocalDateTime.now(),
             ),
         )
     }
 
     suspend fun delete(id: UUID) {
         if (!repository.existsById(id)) throw notFound(id)
+        // The audit_log row for this delete is written by the DB trigger on customers.
         repository.deleteById(id)
     }
 

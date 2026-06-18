@@ -3,6 +3,7 @@ package com.allica.customermanagement.customer
 import jakarta.validation.Valid
 import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -22,14 +23,17 @@ class CustomerController(
 ) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     suspend fun create(@Valid @RequestBody request: CustomerRequest): CustomerResponse =
         CustomerResponse.from(service.create(request))
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     suspend fun get(@PathVariable id: UUID): CustomerResponse =
         CustomerResponse.from(service.get(id))
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     suspend fun list(
         @RequestParam(required = false) search: String?,
         @RequestParam(defaultValue = "0") page: Int,
@@ -39,6 +43,7 @@ class CustomerController(
         service.search(search, page.coerceAtLeast(0), size.coerceIn(1, 100), parseSort(sort))
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     suspend fun update(
         @PathVariable id: UUID,
         @Valid @RequestBody request: CustomerRequest,
@@ -46,6 +51,7 @@ class CustomerController(
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     suspend fun delete(@PathVariable id: UUID) = service.delete(id)
 
     private fun parseSort(sort: String): Sort {

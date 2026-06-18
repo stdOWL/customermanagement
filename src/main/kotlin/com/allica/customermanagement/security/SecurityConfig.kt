@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.core.convert.converter.Converter
 import org.springframework.http.HttpMethod
 import org.springframework.security.authentication.AbstractAuthenticationToken
+import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity
 import org.springframework.security.config.web.server.ServerHttpSecurity
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
@@ -26,6 +27,7 @@ import javax.crypto.spec.SecretKeySpec
 
 @Configuration
 @EnableWebFluxSecurity
+@EnableReactiveMethodSecurity
 @EnableConfigurationProperties(JwtProperties::class, RateLimitProperties::class)
 class SecurityConfig {
 
@@ -48,10 +50,7 @@ class SecurityConfig {
                     "/v3/api-docs/**",
                     "/webjars/**",
                 ).permitAll()
-                it.pathMatchers("/api/admin/**").hasRole("ADMIN")
-                // Customers: any authenticated user can read; only ADMIN can modify.
-                it.pathMatchers(HttpMethod.GET, "/api/customers/**").hasAnyRole("USER", "ADMIN")
-                it.pathMatchers("/api/customers/**").hasRole("ADMIN")
+                // Per-endpoint role checks live on the controllers via @PreAuthorize.
                 it.anyExchange().authenticated()
             }
             .oauth2ResourceServer { resourceServer ->

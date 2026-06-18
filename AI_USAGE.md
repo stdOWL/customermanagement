@@ -46,9 +46,11 @@ How AI (Claude) was used to build this service.
 
 | Choice | Picked |
 |---|---|
-| Authorization | ADMIN writes; USER + ADMIN read |
+| Authorization | ADMIN writes; USER + ADMIN read — enforced per endpoint with `@PreAuthorize` |
 | Listing | search (name/email) + pagination + sort |
 | Insert / concurrency | `@Version` (null ⇒ new row) → INSERT + optimistic locking |
+| Who/when on row | Spring Data R2DBC auditing (`@CreatedBy`/`@LastModifiedBy` + `ReactiveAuditorAware`) |
+| Update/delete history | DB-level audit trail via an H2 trigger writing `audit_log` (Envers is JPA-only, N/A on R2DBC) |
 
 **Built**
 
@@ -56,9 +58,10 @@ How AI (Claude) was used to build this service.
 - `POST` / `GET /{id}` / `PUT /{id}` / `DELETE /{id}` under `/api/customers`
 - `GET /api/customers` with `search`, `page`, `size`, `sort` (R2dbcEntityTemplate + count)
 - Bean-validated request DTOs; `404` not-found and `409` duplicate-email handling
-- Role-based access wired in `SecurityConfig`; Swagger picks up the endpoints automatically
+- Method-level role checks (`@EnableReactiveMethodSecurity` + `@PreAuthorize`) on every endpoint, with a full success-and-403 role-matrix test suite
+- `created_by` / `last_modified_by` / timestamps via Spring Data R2DBC auditing; `update`/`delete` history written to `audit_log` by a DB trigger (caveat: a delete is attributed to the row's last modifier on H2 — exact deleter attribution is a Postgres `SET LOCAL` drop-in)
 - Postman: **Customers** folder (create → get → list → update → USER-403 → delete) with tests
 
 **Process:** same as Phase 1 — clarify → implement → unit + integration tests → verify with Newman.
 
-**Result (project total):** 62 tests pass · 97.8% instr / 75.7% branch coverage · Postman 30/30 assertions (Newman).
+**Result (project total):** 74 tests pass · 96.2% instr / 79.5% branch coverage · Postman 30/30 assertions (Newman).

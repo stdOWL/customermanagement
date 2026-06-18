@@ -21,7 +21,18 @@ class CustomerServiceTest {
 
     private fun customer(email: String = "jane@example.com", id: UUID = UUID.randomUUID()): Customer {
         val now = LocalDateTime.now()
-        return Customer(id, "Jane", "Doe", email, "123", now, now, version = 0)
+        return Customer(
+            id = id,
+            firstName = "Jane",
+            lastName = "Doe",
+            email = email,
+            phone = "123",
+            createdBy = "creator",
+            createdAt = now,
+            lastModifiedBy = "creator",
+            updatedAt = now,
+            version = 0,
+        )
     }
 
     private fun request(email: String = "jane@example.com") = CustomerRequest("Jane", "Doe", email, "123")

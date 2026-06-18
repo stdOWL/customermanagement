@@ -27,8 +27,10 @@ data class CustomerResponse(
     val lastName: String,
     val email: String,
     val phone: String?,
-    val createdAt: LocalDateTime,
-    val updatedAt: LocalDateTime,
+    val createdBy: String?,
+    val lastModifiedBy: String?,
+    val createdAt: LocalDateTime?,
+    val updatedAt: LocalDateTime?,
 ) {
     companion object {
         fun from(customer: Customer) = CustomerResponse(
@@ -37,6 +39,8 @@ data class CustomerResponse(
             lastName = customer.lastName,
             email = customer.email,
             phone = customer.phone,
+            createdBy = customer.createdBy,
+            lastModifiedBy = customer.lastModifiedBy,
             createdAt = customer.createdAt,
             updatedAt = customer.updatedAt,
         )

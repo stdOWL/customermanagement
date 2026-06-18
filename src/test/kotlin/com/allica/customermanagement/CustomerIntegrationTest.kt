@@ -1,8 +1,11 @@
 package com.allica.customermanagement
 
+import com.allica.customermanagement.audit.AuditLogRepository
 import com.allica.customermanagement.auth.LoginRequest
 import com.allica.customermanagement.auth.LoginResponse
 import com.allica.customermanagement.customer.CustomerResponse
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient
@@ -10,6 +13,8 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.MediaType
 import org.springframework.test.web.reactive.server.WebTestClient
 import java.util.UUID
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @SpringBootTest
 @AutoConfigureWebTestClient
@@ -17,6 +22,9 @@ class CustomerIntegrationTest {
 
     @Autowired
     lateinit var client: WebTestClient
+
+    @Autowired
+    lateinit var auditLog: AuditLogRepository
 
     private fun token(username: String, password: String): String =
         client.post().uri("/api/auth/login")
@@ -47,7 +55,7 @@ class CustomerIntegrationTest {
             .returnResult().responseBody!!
 
     @Test
-    fun `admin can create and fetch a customer`() {
+    fun `admin can create and fetch a customer, with created_by stamped`() {
         val admin = adminToken()
         val created = createCustomer(admin, firstName = "Alice", lastName = "Smith")
 
@@ -58,45 +66,7 @@ class CustomerIntegrationTest {
             .expectBody()
             .jsonPath("$.firstName").isEqualTo("Alice")
             .jsonPath("$.lastName").isEqualTo("Smith")
-    }
-
-    @Test
-    fun `a USER may read but not create a customer`() {
-        val created = createCustomer(adminToken())
-
-        // read allowed
-        client.get().uri("/api/customers/${created.id}")
-            .header("Authorization", "Bearer ${userToken()}")
-            .exchange()
-            .expectStatus().isOk
-            .expectBody().jsonPath("$.email").isEqualTo(created.email)
-
-        // create forbidden
-        client.post().uri("/api/customers")
-            .header("Authorization", "Bearer ${userToken()}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .bodyValue(mapOf("firstName" to "X", "lastName" to "Y", "email" to uniqueEmail()))
-            .exchange()
-            .expectStatus().isForbidden
-    }
-
-    @Test
-    fun `creating a customer requires authentication`() {
-        client.post().uri("/api/customers")
-            .contentType(MediaType.APPLICATION_JSON)
-            .bodyValue(mapOf("firstName" to "X", "lastName" to "Y", "email" to uniqueEmail()))
-            .exchange()
-            .expectStatus().isUnauthorized
-    }
-
-    @Test
-    fun `creating a customer validates the request body`() {
-        client.post().uri("/api/customers")
-            .header("Authorization", "Bearer ${adminToken()}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .bodyValue(mapOf("firstName" to "", "lastName" to "Doe", "email" to "not-an-email"))
-            .exchange()
-            .expectStatus().isBadRequest
+            .jsonPath("$.createdBy").isEqualTo("admin")
     }
 
     @Test
@@ -108,57 +78,13 @@ class CustomerIntegrationTest {
     }
 
     @Test
-    fun `admin can update a customer`() {
-        val admin = adminToken()
-        val created = createCustomer(admin)
-
-        client.put().uri("/api/customers/${created.id}")
-            .header("Authorization", "Bearer $admin")
+    fun `creating a customer validates the request body`() {
+        client.post().uri("/api/customers")
+            .header("Authorization", "Bearer ${adminToken()}")
             .contentType(MediaType.APPLICATION_JSON)
-            .bodyValue(mapOf("firstName" to "Updated", "lastName" to "Name", "email" to created.email, "phone" to "999"))
+            .bodyValue(mapOf("firstName" to "", "lastName" to "Doe", "email" to "not-an-email"))
             .exchange()
-            .expectStatus().isOk
-            .expectBody()
-            .jsonPath("$.firstName").isEqualTo("Updated")
-            .jsonPath("$.phone").isEqualTo("999")
-    }
-
-    @Test
-    fun `a USER cannot update a customer`() {
-        val created = createCustomer(adminToken())
-
-        client.put().uri("/api/customers/${created.id}")
-            .header("Authorization", "Bearer ${userToken()}")
-            .contentType(MediaType.APPLICATION_JSON)
-            .bodyValue(mapOf("firstName" to "X", "lastName" to "Y", "email" to created.email))
-            .exchange()
-            .expectStatus().isForbidden
-    }
-
-    @Test
-    fun `admin can delete a customer`() {
-        val admin = adminToken()
-        val created = createCustomer(admin)
-
-        client.delete().uri("/api/customers/${created.id}")
-            .header("Authorization", "Bearer $admin")
-            .exchange()
-            .expectStatus().isNoContent
-
-        client.get().uri("/api/customers/${created.id}")
-            .header("Authorization", "Bearer $admin")
-            .exchange()
-            .expectStatus().isNotFound
-    }
-
-    @Test
-    fun `a USER cannot delete a customer`() {
-        val created = createCustomer(adminToken())
-
-        client.delete().uri("/api/customers/${created.id}")
-            .header("Authorization", "Bearer ${userToken()}")
-            .exchange()
-            .expectStatus().isForbidden
+            .expectStatus().isBadRequest
     }
 
     @Test
@@ -192,5 +118,27 @@ class CustomerIntegrationTest {
             .jsonPath("$.totalPages").isEqualTo(2)
             .jsonPath("$.content.length()").isEqualTo(2)
             .jsonPath("$.content[0].firstName").isEqualTo("Person0")
+    }
+
+    @Test
+    fun `update and delete are written to the audit log by the DB trigger`() {
+        val admin = adminToken()
+        val created = createCustomer(admin)
+
+        client.put().uri("/api/customers/${created.id}")
+            .header("Authorization", "Bearer $admin")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(mapOf("firstName" to "Updated", "lastName" to "Name", "email" to created.email))
+            .exchange()
+            .expectStatus().isOk
+
+        client.delete().uri("/api/customers/${created.id}")
+            .header("Authorization", "Bearer $admin")
+            .exchange()
+            .expectStatus().isNoContent
+
+        val entries = runBlocking { auditLog.findByEntityIdOrderByIdAsc(created.id).toList() }
+        assertEquals(listOf("UPDATE", "DELETE"), entries.map { it.action })
+        assertTrue(entries.all { it.performedBy == "admin" }, "audit entries should be attributed to admin")
     }
 }

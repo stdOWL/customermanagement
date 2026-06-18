@@ -1,6 +1,10 @@
 package com.allica.customermanagement.customer
 
+import org.springframework.data.annotation.CreatedBy
+import org.springframework.data.annotation.CreatedDate
 import org.springframework.data.annotation.Id
+import org.springframework.data.annotation.LastModifiedBy
+import org.springframework.data.annotation.LastModifiedDate
 import org.springframework.data.annotation.Version
 import org.springframework.data.relational.core.mapping.Column
 import org.springframework.data.relational.core.mapping.Table
@@ -17,10 +21,19 @@ data class Customer(
     val lastName: String,
     val email: String,
     val phone: String?,
+    // The four fields below are populated automatically by Spring Data R2DBC auditing.
+    @CreatedBy
+    @Column("created_by")
+    val createdBy: String? = null,
+    @CreatedDate
     @Column("created_at")
-    val createdAt: LocalDateTime,
+    val createdAt: LocalDateTime? = null,
+    @LastModifiedBy
+    @Column("last_modified_by")
+    val lastModifiedBy: String? = null,
+    @LastModifiedDate
     @Column("updated_at")
-    val updatedAt: LocalDateTime,
+    val updatedAt: LocalDateTime? = null,
     // Null version marks the entity as new (drives INSERT vs UPDATE) and gives optimistic locking.
     @Version
     val version: Long? = null,
