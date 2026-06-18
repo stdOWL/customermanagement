@@ -1,3 +1,17 @@
 spring:
   application:
     name: customermanagement
+  sql:
+    init:
+      mode: always
+  webflux:
+    problemdetails:
+      enabled: true
+
+security:
+  jwt:
+    # No usable default: startup fails fast unless JWT_SECRET is provided (>= 32 bytes for
+    # HS256). Local `gradlew bootRun` and the test task inject a throwaway dev/test value.
+    secret: ${JWT_SECRET:}
+    expiration: 1h
+    issuer: customermanagement
