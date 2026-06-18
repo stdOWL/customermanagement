@@ -25,6 +25,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
+	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	// Used directly by JwtService to mint/parse JWTs; version pinned by the Spring Boot BOM.
 	implementation("com.nimbusds:nimbus-jose-jwt")
 	// OpenAPI / Swagger UI for WebFlux (not managed by the Boot BOM, so versioned here).

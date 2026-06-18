@@ -1,0 +1,10 @@
+.git
+.gitignore
+.gradle
+build
+.idea
+*.iml
+k8s
+postman
+*.md
+HELP.md

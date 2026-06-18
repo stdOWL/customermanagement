@@ -8,6 +8,21 @@ spring:
     problemdetails:
       enabled: true
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  health:
+    # Redis isn't used by the default (in-memory) profile, so don't fail health on it.
+    redis:
+      enabled: false
+
 security:
   jwt:
     # No usable default: startup fails fast unless JWT_SECRET is provided (>= 32 bytes for

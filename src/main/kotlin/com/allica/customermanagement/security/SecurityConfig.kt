@@ -49,6 +49,8 @@ class SecurityConfig {
                     "/v3/api-docs",
                     "/v3/api-docs/**",
                     "/webjars/**",
+                    "/actuator/health",
+                    "/actuator/health/**",
                 ).permitAll()
                 // Per-endpoint role checks live on the controllers via @PreAuthorize.
                 it.anyExchange().authenticated()

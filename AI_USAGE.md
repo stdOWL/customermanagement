@@ -65,3 +65,21 @@ How AI (Claude) was used to build this service.
 **Process:** same as Phase 1 — clarify → implement → unit + integration tests → verify with Newman.
 
 **Result (project total):** 74 tests pass · 96.2% instr / 79.5% branch coverage · Postman 30/30 assertions (Newman).
+
+## Phase 3 — Containerization & Kubernetes
+
+**Asked for:** a Dockerfile, docker-compose, and Kubernetes manifests.
+
+**Built**
+
+- Multi-stage **Dockerfile** (Temurin 21; Gradle build → JRE runtime): non-root user, container-aware heap (`MaxRAMPercentage`), Actuator `HEALTHCHECK`
+- **docker-compose.yml**: app (`prod` profile) + Redis, with healthchecks and `depends_on: service_healthy`
+- **k8s/**: Namespace, ConfigMap, Secret, Redis (Deployment + Service), app (Deployment + Service) with liveness/readiness probes, resource requests/limits, read-only root FS + non-root + dropped caps + `/tmp` emptyDir; plus a README (build → load → apply → test)
+- **Actuator** health (liveness/readiness groups) added for the probes and permitted unauthenticated
+
+**Verified**
+
+- `docker build` succeeds; the container boots with health **`UP`** (`liveness`+`readiness`) and `POST /api/auth/login` returns **200**
+- `docker compose config` valid; k8s manifests parse; 74 tests still green
+
+**Caveat:** data is in-memory H2 (per pod), so replicas stay at 1 — scaling out needs Postgres (add `r2dbc-postgresql`, point the `prod` datasource at it, and port the schema + H2 audit trigger to Postgres). The Redis-backed rate limiter is already cluster-safe.
