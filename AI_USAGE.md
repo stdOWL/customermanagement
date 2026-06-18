@@ -83,3 +83,16 @@ How AI (Claude) was used to build this service.
 - `docker compose config` valid; k8s manifests parse; 74 tests still green
 
 **Caveat:** data is in-memory H2 (per pod), so replicas stay at 1 — scaling out needs Postgres (add `r2dbc-postgresql`, point the `prod` datasource at it, and port the schema + H2 audit trigger to Postgres). The Redis-backed rate limiter is already cluster-safe.
+
+## Phase 4 — CI
+
+**Asked for:** a CI workflow.
+
+**Built**
+
+- GitHub Actions (`.github/workflows/ci.yml`):
+  - **build** job — JDK 21 + Gradle cache, `./gradlew build` (unit + integration tests, including the Testcontainers Redis test since runners have Docker; JaCoCo), uploads reports as an artifact.
+  - **image** job (after build) — builds the Docker image and pushes to GHCR (`ghcr.io/<owner>/<repo>`, `latest` + `sha`) on `main`; build-only (no push) on PRs.
+- Triggers on push to `main` and on pull requests; concurrency-cancels superseded runs.
+
+**Verified:** workflow YAML valid; underlying steps verified locally (`./gradlew build` green, Docker image builds). It runs on GitHub once a remote is added and pushed.
