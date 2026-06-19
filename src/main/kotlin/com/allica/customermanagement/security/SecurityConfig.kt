@@ -1,6 +1,7 @@
 package com.allica.customermanagement.security
 
 import com.allica.customermanagement.ratelimit.RateLimitProperties
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -21,6 +22,9 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter
 import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverterAdapter
 import org.springframework.security.web.server.SecurityWebFilterChain
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.reactive.CorsConfigurationSource
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource
 import reactor.core.publisher.Mono
 import java.nio.charset.StandardCharsets
 import javax.crypto.spec.SecretKeySpec
@@ -48,9 +52,11 @@ class SecurityConfig {
     fun securityWebFilterChain(
         http: ServerHttpSecurity,
         jwtDecoder: ReactiveJwtDecoder,
+        corsConfigurationSource: CorsConfigurationSource,
     ): SecurityWebFilterChain {
         http
             .csrf { it.disable() }
+            .cors { it.configurationSource(corsConfigurationSource) }
             .httpBasic { it.disable() }
             .formLogin { it.disable() }
             .logout { it.disable() }
@@ -97,6 +103,28 @@ class SecurityConfig {
     /** Provides the BCrypt password encoder used for hashing and verifying user passwords. */
     @Bean
     fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
+
+    /**
+     * CORS policy for the browser SPA. Allowed origins come from `cors.allowed-origins`
+     * (defaulting to the Vite dev server). Auth is via the Authorization header, not cookies,
+     * so credentials are not allowed.
+     *
+     * @param allowedOrigins the exact browser origins permitted to call the API.
+     * @return the CORS configuration source applied to every path.
+     */
+    @Bean
+    fun corsConfigurationSource(
+        @Value("\${cors.allowed-origins:http://localhost:5173}") allowedOrigins: List<String>,
+    ): CorsConfigurationSource {
+        val config = CorsConfiguration().apply {
+            this.allowedOrigins = allowedOrigins
+            allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
+            allowedHeaders = listOf("Authorization", "Content-Type")
+            allowCredentials = false
+            maxAge = 3600
+        }
+        return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/**", config) }
+    }
 
     /** Maps the JWT `roles` claim (e.g. ["ADMIN"]) to Spring authorities (ROLE_ADMIN). */
     private fun jwtAuthenticationConverter(): Converter<Jwt, out Mono<out AbstractAuthenticationToken>> {
