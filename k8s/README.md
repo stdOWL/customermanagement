@@ -21,7 +21,8 @@ minikube image load customermanagement:latest
 
 ```bash
 kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/configmap.yaml
+# Pick the environment — applies a ConfigMap named app-config (dev|qa|sandbox|prod):
+kubectl apply -f k8s/configmap-qa.yaml
 # k8s/secret.yaml is only a fail-fast template — create a real secret instead:
 kubectl -n customer-management create secret generic app-secret \
   --from-literal=JWT_SECRET="$(openssl rand -base64 48)"
@@ -37,6 +38,14 @@ kubectl -n customer-management port-forward svc/customer-management 8080:80
 curl -s localhost:8080/api/auth/login -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"admin123"}'
 ```
+
+## Environments
+
+The image is the same across environments; the env is chosen by `SPRING_PROFILES_ACTIVE`
+(set in the per-env `configmap-<env>.yaml`). `local` (the default profile, used on a dev
+machine) uses the in-memory rate limiter; `dev`/`qa`/`sandbox`/`prod` use Redis. Apply the
+ConfigMap for the target env (they're all named `app-config`, so the Deployment is
+env-agnostic), then the Deployment picks it up via `envFrom`.
 
 ## Notes
 

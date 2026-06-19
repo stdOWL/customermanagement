@@ -1,4 +1,5 @@
-# Production profile: shared, distributed rate-limit state in Redis.
+# prod environment: shared, distributed rate-limit state in Redis.
+# (local = the default profile = in-memory; dev/qa/sandbox/prod = Redis.)
 ratelimit:
   backend: redis
 

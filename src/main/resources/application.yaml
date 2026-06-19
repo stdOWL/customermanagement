@@ -34,8 +34,8 @@ security:
 ratelimit:
   # Per-client-IP token-bucket limits. Set RATELIMIT_ENABLED=false to turn off.
   enabled: ${RATELIMIT_ENABLED:true}
-  # Storage backend: 'memory' (single instance / local) or 'redis' (shared / distributed).
-  # The prod profile switches this to redis.
+  # Default ('local', no active profile) uses the in-memory backend; the dev/qa/sandbox/prod
+  # profiles switch this to redis. Select an env with SPRING_PROFILES_ACTIVE.
   backend: ${RATELIMIT_BACKEND:memory}
   # Trust X-Forwarded-For only when a known proxy/ingress sets it (else it's spoofable).
   trust-forwarded-for: ${RATELIMIT_TRUST_XFF:false}

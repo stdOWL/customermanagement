@@ -17,8 +17,9 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # 'prod' enables the Redis-backed rate limiter; data is still in-memory H2 (see README).
-      SPRING_PROFILES_ACTIVE: prod
+      # Pick the env profile (local=in-memory, dev/qa/sandbox/prod=Redis); defaults to prod
+      # since this compose ships Redis. Data is still in-memory H2 (see README).
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       JWT_SECRET: ${JWT_SECRET:-local-compose-secret-change-me-min-32-bytes-0123456789}
       REDIS_HOST: redis
       REDIS_PORT: "6379"

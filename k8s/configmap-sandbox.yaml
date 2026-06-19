@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: customer-management
+data:
+  SPRING_PROFILES_ACTIVE: "sandbox"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
