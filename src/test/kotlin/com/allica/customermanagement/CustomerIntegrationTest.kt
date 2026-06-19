@@ -88,6 +88,16 @@ class CustomerIntegrationTest {
     }
 
     @Test
+    fun `creating a customer rejects an address with no real domain`() {
+        client.post().uri("/api/customers")
+            .header("Authorization", "Bearer ${adminToken()}")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(mapOf("firstName" to "Jane", "lastName" to "Doe", "email" to "test@t"))
+            .exchange()
+            .expectStatus().isBadRequest
+    }
+
+    @Test
     fun `a duplicate email is rejected with 409`() {
         val admin = adminToken()
         val email = uniqueEmail()

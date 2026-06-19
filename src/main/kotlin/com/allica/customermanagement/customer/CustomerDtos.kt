@@ -17,7 +17,12 @@ data class CustomerRequest(
     @field:Size(max = 100)
     val lastName: String,
     @field:NotBlank
-    @field:Email
+    @field:Email(
+        // The default @Email check accepts addresses with no real domain (e.g. "a@b");
+        // require a dotted domain with a TLD so "test@t" is rejected.
+        regexp = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+        message = "must be a well-formed email address",
+    )
     @field:Size(max = 255)
     val email: String,
     @field:Size(max = 30)
