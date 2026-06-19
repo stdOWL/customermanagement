@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is gitignored.
+project_id = "my-gcp-project"
+region     = "europe-west2"
+
+# Optional: pin the image (otherwise the first apply runs a public placeholder,
+# and you redeploy with `-var="image=..."` after pushing your image).
+# image = "europe-west2-docker.pkg.dev/my-gcp-project/customer-management/customer-management:1.0"
+
+# Optional: provide your own >= 32-byte signing key (otherwise one is generated).
+# jwt_secret = "..."
