@@ -133,6 +133,11 @@ resource "google_cloud_run_v2_service" "app" {
     }
   }
 
+  lifecycle {
+    # The running image is updated by CI/CD (gcloud run deploy); don't revert it on apply.
+    ignore_changes = [template[0].containers[0].image]
+  }
+
   depends_on = [
     google_secret_manager_secret_version.jwt,
     google_secret_manager_secret_iam_member.run_secret_access,
