@@ -42,4 +42,19 @@ class AuthService(
             role = user.role.name,
         )
     }
+
+    suspend fun changePassword(username: String, request: ChangePasswordRequest) {
+        if (request.newPassword == request.currentPassword) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must be different from the current one")
+        }
+        val user = users.findByUsername(username) ?: throw InvalidCredentialsException()
+        val currentMatches = withContext(Dispatchers.Default) {
+            passwordEncoder.matches(request.currentPassword, user.passwordHash)
+        }
+        if (!currentMatches) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect")
+        }
+        val newHash = withContext(Dispatchers.Default) { passwordEncoder.encode(request.newPassword) }
+        users.updatePasswordHash(user.id, newHash)
+    }
 }

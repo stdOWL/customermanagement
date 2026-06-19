@@ -96,3 +96,33 @@ How AI (Claude) was used to build this service.
 - Triggers on push to `main` and on pull requests; concurrency-cancels superseded runs.
 
 **Verified:** workflow YAML valid; underlying steps verified locally (`./gradlew build` green, Docker image builds). It runs on GitHub once a remote is added and pushed.
+
+## Phase 5 — Final review & hardening
+
+**Asked for:** a final review/hardening pass before frontend work.
+
+**Process:** three independent review agents (security, reactive/data, build/ops) over the whole backend; findings verified against the code, then fixed.
+
+**Confirmed sound:** method security enforced on suspend handlers; no SQL injection (parameterized R2DBC criteria + trigger `PreparedStatement`); JWT pinned to HS256 with issuer/expiry validation and ≥32-byte fail-fast secret; login enumeration-safe; no event-loop blocking; container/k8s hardening (non-root, read-only rootfs, dropped caps) and least-privilege CI.
+
+**Fixed:**
+
+- `X-Forwarded-For` is trusted only when `ratelimit.trust-forwarded-for=true` (default off) — closes a per-IP rate-limit bypass.
+- Container HEALTHCHECK uses `/actuator/health/liveness` (excludes Redis) so a Redis blip doesn't restart the app.
+- Duplicate-email race now returns 409 (unique-violation translated) instead of 500.
+- `/actuator` excluded from the rate limiter so health probes are never throttled.
+- k8s Secret is a fail-fast template (placeholder `< 32` bytes) + `kubectl create secret` guidance — no usable secret committed.
+
+**Accepted (documented trade-offs):** seeded demo creds + compose dev secret (intended; the SPA needs known logins), rate-limiter fail-open (availability), delete-actor = last modifier on H2 (Postgres `SET LOCAL` is the drop-in), k8s `latest` tag / Redis auth (prod follow-ups), CORS (next, with the frontend).
+
+**Simplification pass:** four parallel cleanup agents (reuse/simplification/efficiency/altitude) confirmed the code is already tight; applied three safe wins — removed a dead `AuditAction` enum, used `@AuthenticationPrincipal` in `MeController` (dropping a manual security-context unwrap + cast), and folded sort-direction parsing into `Sort.Direction.fromOptionalString`. Skipped suggestions that would add complexity or undo deliberate design (query parallelization, dropping the duplicate-email pre-check, a config-driven rate-limit tier engine).
+
+**Result (project total):** 75 tests pass.
+
+## Self-service password change
+
+**Asked for:** a password-change method for every user (USER and ADMIN).
+
+**Built:** `POST /api/auth/change-password` — any authenticated user changes their **own** password (username comes from the JWT, never the request body). Verifies the current password (BCrypt, off the event loop), enforces new ≠ current and an 8-char minimum, then updates via a targeted `UPDATE` (no full-entity rewrite). Returns 204; 400 for wrong-current / reused / too-short. Postman gained a change + restore pair.
+
+**Verified:** 84 tests pass (6 integration — isolated with `@DirtiesContext` so password mutations don't leak into other suites — plus 3 service unit tests); Newman 32/32 assertions.
