@@ -53,6 +53,28 @@ curl -s "$URL/api/auth/login" -H 'Content-Type: application/json' \
 
 Swagger UI is at `"$URL/swagger-ui.html"`.
 
+## CI/CD (GitHub Actions → Cloud Run)
+
+Enable keyless deploys from GitHub Actions by setting `github_repository`:
+
+```bash
+terraform apply -var project_id=<id> -var github_repository=owner/repo
+```
+
+That creates a Workload Identity pool/provider (locked to that repo) and a deployer service
+account. Then add the repo's Actions **variables** (Settings → Secrets and variables → Actions
+→ Variables):
+
+| Variable | Value |
+|---|---|
+| `GCP_PROJECT_ID` | your project id |
+| `GCP_REGION` | e.g. `europe-west2` |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `terraform output -raw cicd_workload_identity_provider` |
+| `GCP_DEPLOYER_SA` | `terraform output -raw cicd_deployer_service_account` |
+
+A push to `main` then builds the full-stack image, pushes it to Artifact Registry, and deploys
+to Cloud Run. Terraform ignores the service's image afterward, so the two don't fight.
+
 ## Notes
 
 - **Cost** — idle = $0 (scales to zero). A low-traffic demo stays within the Cloud Run free tier. Run `terraform destroy` when done.

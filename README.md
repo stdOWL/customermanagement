@@ -157,11 +157,14 @@ client-side routes to `index.html`), so a single Cloud Run URL serves both the U
 with no CORS between them. See [`terraform/README.md`](terraform/README.md) for the
 apply → build/push → deploy flow.
 
-## CI
+## CI/CD
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs build + tests on `main`, the env
 branches, and PRs, then builds and (on non-PR pushes) publishes a per-environment image to
-GHCR.
+GHCR. On pushes to `main` a `deploy` job authenticates to GCP keylessly (Workload Identity
+Federation), pushes the full-stack image to Artifact Registry, and runs `gcloud run deploy` —
+see [`terraform/README.md`](terraform/README.md) for the one-time WIF setup and the repo
+variables it needs.
 
 ## Project structure
 

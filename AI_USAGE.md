@@ -193,3 +193,17 @@ How AI (Claude) was used to build this service.
 - **Static assets 403 from the page** → Vite module scripts are fetched in CORS mode (send `Origin` even same-origin); added the service's own origin to `CORS_ALLOWED_ORIGINS`.
 
 **Note:** the SPA is bundled by a manual `frontend/dist → static/` copy at deploy time (gitignored). A Gradle task that builds the frontend before `bootJar` would let a plain `./gradlew build` reproduce it.
+
+## CI/CD — deploy to Cloud Run
+
+**Asked for:** wire CI/CD up to Google Cloud.
+
+**Built:**
+
+- **Full-stack image** — the Dockerfile gained a node stage that builds the SPA (same-origin) and bundles it into the jar before `bootJar`, so `docker build` alone now produces a reproducible UI+API image (this also closes the manual-bundling gap above).
+- **GitHub Actions `deploy` job** (on push to `main`) — keyless **Workload Identity Federation** auth → push the image to **Artifact Registry** → `gcloud run deploy`. The existing build/test and GHCR jobs stay.
+- **Terraform `cicd.tf`** — the GCP side of keyless auth (gated by a `github_repository` var, so a plain demo apply stays minimal): a WIF pool + GitHub OIDC provider locked to the repo via an attribute condition, a deployer SA with `run.admin` + `artifactregistry.writer` + `serviceAccountUser` on the runtime SA, and outputs for the GitHub repo variables. `ignore_changes` on the Cloud Run image so Terraform (infra) and CI (image) don't fight over it.
+
+**Activate:** `terraform apply -var github_repository=owner/repo`, then set repo variables `GCP_PROJECT_ID` / `GCP_REGION` / `GCP_WORKLOAD_IDENTITY_PROVIDER` / `GCP_DEPLOYER_SA` (the last two are Terraform outputs).
+
+**Verified:** `terraform validate` and the workflow YAML parse both pass; the full-stack image builds via `docker build`.
