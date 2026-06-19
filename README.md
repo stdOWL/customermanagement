@@ -1,5 +1,7 @@
 # Customer Management Service
 
+> **🔗 Live demo:** https://customer-management-hj57iqzdmq-nw.a.run.app — sign in as `admin` / `admin123` (or `user` / `user123`). API docs at [`/swagger-ui.html`](https://customer-management-hj57iqzdmq-nw.a.run.app/swagger-ui.html).
+
 A reactive customer-management backend built with **Spring Boot 3.5 (WebFlux)**, **Kotlin
 coroutines**, and **R2DBC**. It provides JWT authentication (login only — no
 self-registration), customer CRUD with search/pagination, per-IP rate limiting, a
