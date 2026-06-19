@@ -170,3 +170,14 @@ src/main/kotlin/com/allica/customermanagement/
 
 `main` is the integration branch; `dev`, `qa`, `sandbox`, and `prod` are long-lived
 environment branches (same code — the environment is chosen at deploy time via the profile).
+
+## AI usage
+
+This project was built with AI assistance (Claude). [`AI_USAGE.md`](AI_USAGE.md) is the
+transparency record of how — documented phase by phase: **what was asked**, the **key
+decisions** (and who made them), **what was implemented**, and **how each phase was
+verified**. It spans the initial setup/research, then authentication & login, customer
+management (CRUD + search), method-level authorization & audit logging, containerization &
+Kubernetes, the CI pipeline, a final review/hardening pass, self-service password change,
+and the Flyway integration. Each entry separates human decisions from AI-generated work and
+notes the trade-offs that were consciously accepted.
