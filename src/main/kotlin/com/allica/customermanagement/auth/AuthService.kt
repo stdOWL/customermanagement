@@ -9,9 +9,17 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
 
+/**
+ * Thrown when authentication fails, mapped to HTTP 401 with a generic message that
+ * does not reveal whether the username or the password was wrong.
+ */
 class InvalidCredentialsException :
     ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password")
 
+/**
+ * Handles authentication and password management: verifying credentials, issuing JWTs,
+ * and changing a user's password.
+ */
 @Service
 class AuthService(
     private val users: AppUserRepository,
@@ -22,6 +30,16 @@ class AuthService(
     // attempt does the same BCrypt work, preventing username enumeration via timing.
     private val dummyHash = passwordEncoder.encode("invalid-credentials-placeholder")
 
+    /**
+     * Authenticates a user and issues an access token.
+     *
+     * Performs the same BCrypt work on every attempt — even for unknown or disabled accounts —
+     * so response timing cannot be used to enumerate usernames.
+     *
+     * @param request the submitted username and password.
+     * @return a [LoginResponse] containing a freshly issued JWT and account metadata.
+     * @throws InvalidCredentialsException if the user does not exist, is disabled, or the password does not match.
+     */
     suspend fun login(request: LoginRequest): LoginResponse {
         val user = users.findByUsername(request.username)
         // BCrypt is CPU-bound, so run it off the Netty event loop. Always run it (against a
@@ -43,6 +61,15 @@ class AuthService(
         )
     }
 
+    /**
+     * Changes the password of the given user after verifying their current password.
+     *
+     * @param username the username of the account whose password is being changed.
+     * @param request the current password (for authorization) and the desired new password.
+     * @throws ResponseStatusException with HTTP 400 if the new password equals the current one,
+     * or if the supplied current password is incorrect.
+     * @throws InvalidCredentialsException if no user with the given username exists.
+     */
     suspend fun changePassword(username: String, request: ChangePasswordRequest) {
         if (request.newPassword == request.currentPassword) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must be different from the current one")

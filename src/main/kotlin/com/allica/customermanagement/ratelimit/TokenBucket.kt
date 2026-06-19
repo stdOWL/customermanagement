@@ -2,6 +2,13 @@ package com.allica.customermanagement.ratelimit
 
 import kotlin.math.ceil
 
+/**
+ * The outcome of a single attempt to consume a rate-limit token.
+ *
+ * @property allowed whether the request may proceed.
+ * @property remaining tokens left in the bucket after this attempt.
+ * @property retryAfterSeconds when not allowed, the suggested wait before retrying, in seconds; otherwise 0.
+ */
 data class ConsumeResult(
     val allowed: Boolean,
     val remaining: Long,
@@ -13,6 +20,11 @@ data class ConsumeResult(
  * single-instance; a distributed deployment would back this with Redis or similar.
  *
  * [nowNanos] is injectable so the refill behaviour can be tested deterministically.
+ *
+ * @property capacity the maximum number of tokens the bucket can hold.
+ * @property refillTokens the number of tokens added over each [refillPeriodNanos].
+ * @property refillPeriodNanos the refill period in nanoseconds.
+ * @property nowNanos clock source for the current time in nanoseconds; injectable for testing.
  */
 class TokenBucket(
     private val capacity: Long,
@@ -23,6 +35,11 @@ class TokenBucket(
     private var availableTokens: Double = capacity.toDouble()
     private var lastRefillNanos: Long = nowNanos()
 
+    /**
+     * Refills the bucket based on elapsed time, then attempts to consume a single token.
+     *
+     * @return the outcome, including remaining tokens and, when denied, a retry-after hint.
+     */
     @Synchronized
     fun tryConsume(): ConsumeResult {
         refill()

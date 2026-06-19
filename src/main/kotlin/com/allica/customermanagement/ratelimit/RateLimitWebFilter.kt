@@ -26,8 +26,19 @@ class RateLimitWebFilter(
 
     private val log = LoggerFactory.getLogger(javaClass)
 
+    /** Orders this filter just ahead of Spring Security so abusive traffic is rejected early. */
     override fun getOrder(): Int = SECURITY_FILTER_ORDER - 10
 
+    /**
+     * Applies per-IP rate limiting to the request. Excluded paths (docs, health, etc.) pass
+     * straight through; auth endpoints use the strict tier and everything else the general tier.
+     * On success the request continues with an `X-RateLimit-Remaining` header; when the limit is
+     * exceeded it short-circuits with a 429 problem-detail response and a `Retry-After` header.
+     * If the limiter backend errors, the filter fails open and lets the request through so an
+     * unavailable backend does not take the API down.
+     *
+     * @return a [Mono] completing when the request has been handled or rejected.
+     */
     override fun filter(exchange: ServerWebExchange, chain: WebFilterChain): Mono<Void> {
         val path = exchange.request.path.value()
         if (EXCLUDED_PREFIXES.any(path::startsWith)) {

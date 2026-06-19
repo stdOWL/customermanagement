@@ -14,6 +14,12 @@ import org.springframework.security.core.context.ReactiveSecurityContextHolder
 @EnableR2dbcAuditing
 class AuditingConfig {
 
+    /**
+     * Supplies the current auditor for R2DBC auditing.
+     *
+     * @return an auditor resolving the authenticated username, falling back to `"system"` when
+     * no security context is present (e.g. background or startup operations).
+     */
     @Bean
     fun auditorAware(): ReactiveAuditorAware<String> = ReactiveAuditorAware {
         ReactiveSecurityContextHolder.getContext()

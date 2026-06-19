@@ -11,6 +11,15 @@ import org.springframework.data.relational.core.mapping.Table
 import java.time.LocalDateTime
 import java.util.UUID
 
+/**
+ * Persistent entity representing a customer record in the `customers` table.
+ *
+ * @property createdBy username that created the record; populated automatically by Spring Data R2DBC auditing.
+ * @property createdAt timestamp the record was created; populated automatically by Spring Data R2DBC auditing.
+ * @property lastModifiedBy username that last modified the record; populated automatically by Spring Data R2DBC auditing.
+ * @property updatedAt timestamp the record was last modified; populated automatically by Spring Data R2DBC auditing.
+ * @property version optimistic-locking version; a null value marks the entity as new and drives INSERT vs UPDATE.
+ */
 @Table("customers")
 data class Customer(
     @Id

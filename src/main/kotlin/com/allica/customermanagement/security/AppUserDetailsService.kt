@@ -19,6 +19,12 @@ class AppUserDetailsService(
     private val users: AppUserRepository,
 ) : ReactiveUserDetailsService {
 
+    /**
+     * Looks up a user by username and maps it to Spring Security [UserDetails].
+     *
+     * @param username the username to look up.
+     * @return the user's details, or an empty [Mono] if no such user exists.
+     */
     override fun findByUsername(username: String): Mono<UserDetails> = mono {
         val user = users.findByUsername(username) ?: return@mono null
         User.withUsername(user.username)

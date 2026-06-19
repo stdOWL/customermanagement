@@ -25,12 +25,25 @@ import reactor.core.publisher.Mono
 import java.nio.charset.StandardCharsets
 import javax.crypto.spec.SecretKeySpec
 
+/**
+ * Central WebFlux security configuration. Wires up stateless JWT resource-server
+ * authentication, declares the publicly accessible endpoints, and enables method-level
+ * authorization (`@PreAuthorize`).
+ */
 @Configuration
 @EnableWebFluxSecurity
 @EnableReactiveMethodSecurity
 @EnableConfigurationProperties(JwtProperties::class, RateLimitProperties::class)
 class SecurityConfig {
 
+    /**
+     * Builds the security filter chain: disables session-based mechanisms (CSRF, basic, form
+     * login, logout), permits the login endpoint plus API docs and health checks, requires
+     * authentication for everything else, and validates bearer JWTs via the resource server.
+     *
+     * @param jwtDecoder the decoder used to verify incoming bearer tokens.
+     * @return the configured filter chain.
+     */
     @Bean
     fun securityWebFilterChain(
         http: ServerHttpSecurity,
@@ -64,6 +77,12 @@ class SecurityConfig {
         return http.build()
     }
 
+    /**
+     * Creates the reactive JWT decoder for HS256-signed tokens. Beyond the default signature
+     * and expiry checks, it also enforces that the `iss` claim matches the configured issuer.
+     *
+     * @return a decoder that validates signature, expiry, and issuer.
+     */
     @Bean
     fun reactiveJwtDecoder(properties: JwtProperties): ReactiveJwtDecoder {
         val key = SecretKeySpec(properties.secret.toByteArray(StandardCharsets.UTF_8), "HmacSHA256")
@@ -75,6 +94,7 @@ class SecurityConfig {
         return decoder
     }
 
+    /** Provides the BCrypt password encoder used for hashing and verifying user passwords. */
     @Bean
     fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
 

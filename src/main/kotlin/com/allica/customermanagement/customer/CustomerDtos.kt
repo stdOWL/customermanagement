@@ -6,6 +6,9 @@ import jakarta.validation.constraints.Size
 import java.time.LocalDateTime
 import java.util.UUID
 
+/**
+ * Inbound request payload carrying the validated details used to create or update a customer.
+ */
 data class CustomerRequest(
     @field:NotBlank
     @field:Size(max = 100)
@@ -21,6 +24,9 @@ data class CustomerRequest(
     val phone: String? = null,
 )
 
+/**
+ * Outbound response payload exposing a customer's public fields, including audit metadata.
+ */
 data class CustomerResponse(
     val id: UUID,
     val firstName: String,
@@ -33,6 +39,12 @@ data class CustomerResponse(
     val updatedAt: LocalDateTime?,
 ) {
     companion object {
+        /**
+         * Maps a [Customer] entity to its [CustomerResponse] representation.
+         *
+         * @param customer the entity to convert.
+         * @return the response payload mirroring the entity.
+         */
         fun from(customer: Customer) = CustomerResponse(
             id = customer.id,
             firstName = customer.firstName,
@@ -47,6 +59,16 @@ data class CustomerResponse(
     }
 }
 
+/**
+ * Generic paginated response wrapper.
+ *
+ * @param T the type of the items in the page.
+ * @property content the items on the current page.
+ * @property page the zero-based index of the current page.
+ * @property size the requested page size.
+ * @property totalElements the total number of matching elements across all pages.
+ * @property totalPages the total number of pages available.
+ */
 data class PageResponse<T>(
     val content: List<T>,
     val page: Int,

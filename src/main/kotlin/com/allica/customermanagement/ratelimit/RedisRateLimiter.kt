@@ -21,6 +21,15 @@ class RedisRateLimiter(
     @Suppress("UNCHECKED_CAST")
     private val script = RedisScript.of(LUA, List::class.java) as RedisScript<List<*>>
 
+    /**
+     * Consumes a token from the shared Redis-backed bucket for [key] by running the atomic Lua
+     * script, so check, refill, and consume happen as a single operation across all instances.
+     *
+     * @param key the bucket identifier; stored under the `ratelimit:` Redis key prefix.
+     * @param capacity the bucket's maximum token count.
+     * @param refillPeriod the period over which a full [capacity] worth of tokens is replenished.
+     * @return the outcome of the attempt.
+     */
     override fun tryConsume(key: String, capacity: Long, refillPeriod: Duration): Mono<ConsumeResult> {
         val args = listOf(
             capacity.toString(),

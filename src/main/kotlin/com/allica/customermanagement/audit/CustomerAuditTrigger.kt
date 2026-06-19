@@ -18,6 +18,17 @@ class CustomerAuditTrigger : Trigger {
     private var idIndex = -1
     private var actorIndex = -1
 
+    /**
+     * Initialises the trigger, determining the action type and locating the `id` and
+     * `last_modified_by` column positions from the table metadata.
+     *
+     * @param conn the database connection.
+     * @param schemaName the schema of the triggering table.
+     * @param triggerName the name of this trigger.
+     * @param tableName the name of the triggering table.
+     * @param before true if the trigger fires before the operation.
+     * @param type bit mask of the operation types this trigger handles.
+     */
     override fun init(
         conn: Connection,
         schemaName: String,
@@ -40,6 +51,14 @@ class CustomerAuditTrigger : Trigger {
         }
     }
 
+    /**
+     * Fires on the customer change, inserting a corresponding `audit_log` row attributed to the
+     * row's `last_modified_by` value (falling back to `system` when absent).
+     *
+     * @param conn the database connection.
+     * @param oldRow the row values before the operation, or null for inserts.
+     * @param newRow the row values after the operation, or null for deletes.
+     */
     override fun fire(conn: Connection, oldRow: Array<Any?>?, newRow: Array<Any?>?) {
         val row = newRow ?: oldRow ?: return
         val performedBy = (row.getOrNull(actorIndex) as? String) ?: "system"
@@ -55,7 +74,9 @@ class CustomerAuditTrigger : Trigger {
         }
     }
 
+    /** Releases any resources held by the trigger; no-op for this implementation. */
     override fun close() {}
 
+    /** Invoked when the trigger is dropped from the database; no-op for this implementation. */
     override fun remove() {}
 }
