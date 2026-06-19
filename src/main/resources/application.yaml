@@ -37,6 +37,8 @@ ratelimit:
   # Storage backend: 'memory' (single instance / local) or 'redis' (shared / distributed).
   # The prod profile switches this to redis.
   backend: ${RATELIMIT_BACKEND:memory}
+  # Trust X-Forwarded-For only when a known proxy/ingress sets it (else it's spoofable).
+  trust-forwarded-for: ${RATELIMIT_TRUST_XFF:false}
   auth:
     capacity: 10
     refill-period: 1m

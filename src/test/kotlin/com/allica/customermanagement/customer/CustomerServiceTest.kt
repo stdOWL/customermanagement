@@ -60,6 +60,16 @@ class CustomerServiceTest {
     }
 
     @Test
+    fun `create translates a unique-constraint violation to 409`() = runTest {
+        coEvery { repository.existsByEmail(any()) } returns false
+        coEvery { repository.save(any()) } throws
+            org.springframework.dao.DataIntegrityViolationException("duplicate email")
+
+        val ex = assertFailsWith<ResponseStatusException> { service.create(request()) }
+        assertEquals(HttpStatus.CONFLICT, ex.statusCode)
+    }
+
+    @Test
     fun `get returns the customer when present`() = runTest {
         val existing = customer()
         coEvery { repository.findById(existing.id) } returns existing

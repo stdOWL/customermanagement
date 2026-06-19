@@ -28,7 +28,8 @@ EXPOSE 8080
 # Container-aware heap sizing.
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
 
+# Liveness only (excludes Redis): the container shouldn't be marked unhealthy if Redis flaps.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \
-    CMD curl -fsS http://localhost:8080/actuator/health || exit 1
+    CMD curl -fsS http://localhost:8080/actuator/health/liveness || exit 1
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

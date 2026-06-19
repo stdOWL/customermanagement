@@ -22,7 +22,9 @@ minikube image load customermanagement:latest
 ```bash
 kubectl apply -f k8s/namespace.yaml
 kubectl apply -f k8s/configmap.yaml
-kubectl apply -f k8s/secret.yaml      # replace JWT_SECRET first (see note below)
+# k8s/secret.yaml is only a fail-fast template — create a real secret instead:
+kubectl -n customer-management create secret generic app-secret \
+  --from-literal=JWT_SECRET="$(openssl rand -base64 48)"
 kubectl apply -f k8s/redis.yaml
 kubectl apply -f k8s/app.yaml
 kubectl -n customer-management rollout status deploy/customer-management
@@ -38,8 +40,9 @@ curl -s localhost:8080/api/auth/login -H 'Content-Type: application/json' \
 
 ## Notes
 
-- **Secret:** `k8s/secret.yaml` is a demo value. Replace it (Sealed Secrets / External
-  Secrets / `kubectl create secret`) and rotate before any real use.
+- **Secret:** `k8s/secret.yaml` is a fail-fast template — its placeholder is `< 32` bytes so
+  the app refuses to start. Provide a real one via `kubectl create secret` (above), Sealed
+  Secrets, or External Secrets; never commit a usable value.
 - **Health:** probes hit Actuator `/actuator/health/liveness` and `/readiness` (permitted
   without auth); the readiness group includes Redis in the `prod` profile.
 - **Replicas = 1:** data is in-memory H2 (per-pod), so scaling beyond one replica needs a

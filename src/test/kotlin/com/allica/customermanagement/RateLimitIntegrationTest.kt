@@ -13,6 +13,7 @@ import org.springframework.test.web.reactive.server.WebTestClient
 @TestPropertySource(
     properties = [
         "ratelimit.enabled=true",
+        "ratelimit.trust-forwarded-for=true",
         "ratelimit.auth.capacity=3",
         "ratelimit.auth.refill-period=1m",
         "ratelimit.general.capacity=5",

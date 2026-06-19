@@ -1,6 +1,7 @@
 package com.allica.customermanagement.customer
 
 import kotlinx.coroutines.reactor.awaitSingle
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.Sort
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate
 import org.springframework.data.relational.core.query.Criteria
@@ -18,7 +19,7 @@ class CustomerService(
     // created_by / created_at / last_modified_by / updated_at are filled by R2DBC auditing.
     suspend fun create(request: CustomerRequest): Customer {
         if (repository.existsByEmail(request.email)) throw emailConflict()
-        return repository.save(
+        return saveOrConflict(
             Customer(
                 id = UUID.randomUUID(),
                 firstName = request.firstName,
@@ -37,7 +38,7 @@ class CustomerService(
             throw emailConflict()
         }
         // The audit_log row for this update is written by the DB trigger on customers.
-        return repository.save(
+        return saveOrConflict(
             existing.copy(
                 firstName = request.firstName,
                 lastName = request.lastName,
@@ -72,6 +73,14 @@ class CustomerService(
         val totalPages = if (size == 0) 0 else ((total + size - 1) / size).toInt()
         return PageResponse(content, page, size, total, totalPages)
     }
+
+    // Pre-checks cover the common case; this also turns the unique-constraint race into a 409.
+    private suspend fun saveOrConflict(customer: Customer): Customer =
+        try {
+            repository.save(customer)
+        } catch (ex: DataIntegrityViolationException) {
+            throw emailConflict()
+        }
 
     private fun notFound(id: UUID) =
         ResponseStatusException(HttpStatus.NOT_FOUND, "Customer $id not found")

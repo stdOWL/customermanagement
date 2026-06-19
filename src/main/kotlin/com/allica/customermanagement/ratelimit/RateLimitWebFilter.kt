@@ -62,9 +62,13 @@ class RateLimitWebFilter(
     }
 
     private fun clientIp(request: ServerHttpRequest): String {
-        val forwardedFor = request.headers.getFirst("X-Forwarded-For")
-        if (!forwardedFor.isNullOrBlank()) {
-            return forwardedFor.substringBefore(",").trim()
+        // X-Forwarded-For is client-controlled, so only trust it behind a known proxy;
+        // otherwise an attacker could rotate it to dodge the per-IP limit.
+        if (properties.trustForwardedFor) {
+            val forwardedFor = request.headers.getFirst("X-Forwarded-For")
+            if (!forwardedFor.isNullOrBlank()) {
+                return forwardedFor.substringBefore(",").trim()
+            }
         }
         return request.remoteAddress?.address?.hostAddress ?: "unknown"
     }
@@ -72,6 +76,6 @@ class RateLimitWebFilter(
     companion object {
         // Spring Security's WebFilterChainProxy runs at order -100; stay just ahead of it.
         private const val SECURITY_FILTER_ORDER = -100
-        private val EXCLUDED_PREFIXES = listOf("/v3/api-docs", "/swagger-ui", "/webjars")
+        private val EXCLUDED_PREFIXES = listOf("/v3/api-docs", "/swagger-ui", "/webjars", "/actuator")
     }
 }
