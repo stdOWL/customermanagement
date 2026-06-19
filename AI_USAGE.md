@@ -163,3 +163,33 @@ How AI (Claude) was used to build this service.
 - **Postman guide** — [`postman/README.md`](postman/README.md): import, run order, Newman commands (incl. `--env-var baseUrl`), the environment-variable table, and coverage. The collection also gained a negative case asserting an invalid email (`test@t`) is rejected with `400`.
 
 **Verified:** booted the service and inspected `/v3/api-docs` (summaries, examples, schema examples all present); drove Swagger UI in a real browser — after executing login the bearer token was applied automatically, with no copy-paste. **88 backend tests pass** (incl. a guard test asserting the interceptor is injected); Newman 34/34 assertions.
+
+## Cloud Run deployment (Terraform + bundled SPA)
+
+**Asked for:** the cheapest way to host this, then minimal Terraform for it, then to actually deploy — backend first, then the React frontend served from the same place.
+
+**Decisions**
+
+| Choice | Picked |
+|---|---|
+| Provider | Google Cloud Run — scale-to-zero, large free tier (≈ $0 for a demo) |
+| IaC | Terraform (GKE Autopilot was scoped first, then dropped for Cloud Run's simplicity/cost) |
+| Database | Keep in-memory H2 (no managed DB); in-memory rate limiter (no Redis) |
+| Frontend hosting | Served from the backend (one URL, no CORS) over Firebase/GCS options |
+
+**Built**
+
+- **`terraform/`** — minimal Cloud Run stack: Artifact Registry, a Secret Manager JWT (auto-generated), a least-privilege runtime service account, and the Cloud Run service (scale 0→1, public invoker, JWT injected from Secret Manager, CORS allow-list via `cors_allowed_origins`). Idle ≈ $0.
+- **SPA served from the backend** — `SpaWebFilter` forwards browser navigation routes to `index.html` (client-side routes survive a refresh); the SPA is built same-origin (`VITE_API_BASE_URL=""`) and bundled into the jar's `static/`; security permits the static paths. One Cloud Run URL serves both UI and API.
+
+**Deployed & verified** on a live Cloud Run URL: health UP, login → JWT, `/api/me` 200, Swagger 200, and the SPA renders and logs in end-to-end.
+
+**Bumps fixed along the way** (each diagnosed against the live service):
+
+- Artifact Registry rejects the project **number** → used the project **ID** for the provider (verified non-destructive: in-place, no replacements).
+- An **orphaned** Cloud Run service from a half-failed apply → deleted via the REST API + ADC, then re-applied.
+- **buildx** permission error → `BUILDX_CONFIG=/tmp/buildx`; built the amd64 image from a clean context with the host-built jar (avoids slow emulated Gradle and the repo `.dockerignore`).
+- **/actuator/health DOWN** → disabled the phantom Redis health indicator (no Redis in this deploy).
+- **Static assets 403 from the page** → Vite module scripts are fetched in CORS mode (send `Origin` even same-origin); added the service's own origin to `CORS_ALLOWED_ORIGINS`.
+
+**Note:** the SPA is bundled by a manual `frontend/dist → static/` copy at deploy time (gitignored). A Gradle task that builds the frontend before `bootJar` would let a plain `./gradlew build` reproduce it.

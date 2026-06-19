@@ -148,6 +148,15 @@ Manifests are in [`k8s/`](k8s/) (namespace, per-env ConfigMap, Secret, Redis, ap
 Deployment/Service with probes and a hardened security context). See
 [`k8s/README.md`](k8s/README.md) for the build → load → apply flow.
 
+## Deploy to Google Cloud Run
+
+[`terraform/`](terraform/) provisions a minimal, scale-to-zero (≈ $0 idle) Cloud Run stack —
+Artifact Registry, a Secret Manager JWT, a runtime service account, and the service itself. The
+React SPA is built same-origin and bundled into the backend jar (an `SpaWebFilter` forwards
+client-side routes to `index.html`), so a single Cloud Run URL serves both the UI and the API
+with no CORS between them. See [`terraform/README.md`](terraform/README.md) for the
+apply → build/push → deploy flow.
+
 ## CI
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs build + tests on `main`, the env
