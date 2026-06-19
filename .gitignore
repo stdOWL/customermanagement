@@ -42,3 +42,15 @@ out/
 ### Claude ###
 .claude/settings.local.json
 .claude/launch.json
+
+### Terraform ###
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+
+### Bundled SPA (frontend build output copied in at deploy time) ###
+src/main/resources/static/

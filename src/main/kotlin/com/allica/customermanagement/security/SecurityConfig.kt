@@ -71,6 +71,16 @@ class SecurityConfig {
                     "/actuator/health",
                     "/actuator/health/**",
                 ).permitAll()
+                // Static assets of the bundled SPA (navigation routes are rewritten to
+                // /index.html by SpaWebFilter before this runs).
+                it.pathMatchers(
+                    HttpMethod.GET,
+                    "/",
+                    "/index.html",
+                    "/assets/**",
+                    "/vite.svg",
+                    "/favicon.ico",
+                ).permitAll()
                 // Per-endpoint role checks live on the controllers via @PreAuthorize.
                 it.anyExchange().authenticated()
             }
