@@ -8,3 +8,9 @@ k8s
 postman
 *.md
 HELP.md
+
+# Frontend deps/build are produced inside the image; the SPA is bundled fresh from the
+# frontend stage, so keep local copies out of the build context.
+frontend/node_modules
+frontend/dist
+src/main/resources/static

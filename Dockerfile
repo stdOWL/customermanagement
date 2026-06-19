@@ -1,5 +1,14 @@
 # syntax=docker/dockerfile:1
 
+# ---- Frontend stage: build the React SPA (same-origin) ----
+FROM node:20-alpine AS frontend
+WORKDIR /ui
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# Empty base URL => the SPA calls /api on its own origin (served by the backend).
+RUN VITE_API_BASE_URL="" npm run build
+
 # ---- Build stage: compile and produce the executable boot jar ----
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /workspace
@@ -11,6 +20,8 @@ COPY settings.gradle.kts build.gradle.kts ./
 RUN chmod +x gradlew && ./gradlew --no-daemon dependencies || true
 
 COPY src src
+# Bundle the built SPA so the backend serves it from the same origin.
+COPY --from=frontend /ui/dist src/main/resources/static
 RUN ./gradlew --no-daemon clean bootJar -x test
 
 # ---- Runtime stage: slim JRE, non-root ----
