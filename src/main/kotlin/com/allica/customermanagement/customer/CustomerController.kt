@@ -57,11 +57,8 @@ class CustomerController(
     private fun parseSort(sort: String): Sort {
         val parts = sort.split(",")
         val field = parts.firstOrNull()?.takeIf { it in SORTABLE_FIELDS } ?: "createdAt"
-        val direction = if (parts.getOrNull(1).equals("asc", ignoreCase = true)) {
-            Sort.Direction.ASC
-        } else {
-            Sort.Direction.DESC
-        }
+        val direction = Sort.Direction.fromOptionalString(parts.getOrNull(1) ?: "")
+            .orElse(Sort.Direction.DESC)
         return Sort.by(direction, field)
     }
 
