@@ -2,23 +2,24 @@ package com.allica.customermanagement
 
 import com.allica.customermanagement.auth.LoginRequest
 import com.allica.customermanagement.auth.LoginResponse
+import com.allica.customermanagement.user.AppUserRepository
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.MediaType
-import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.web.reactive.server.WebTestClient
 
-// These tests mutate the seeded passwords, so each runs against a fresh context
-// to avoid leaking changes into suites that log in with the seeded credentials.
 @SpringBootTest
 @AutoConfigureWebTestClient
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class PasswordChangeIntegrationTest {
 
     @Autowired
     lateinit var client: WebTestClient
+
+    @Autowired
+    lateinit var users: AppUserRepository
 
     private fun token(username: String, password: String): String =
         client.post().uri("/api/auth/login")
@@ -42,8 +43,19 @@ class PasswordChangeIntegrationTest {
             .bodyValue(LoginRequest(username, password))
             .exchange()
 
+    // Restores the user's original password hash afterward, so the shared in-memory DB
+    // (Flyway migrates it once per test JVM) isn't left mutated for the other suites.
+    private fun withRestoredPassword(username: String, block: () -> Unit) {
+        val original = runBlocking { users.findByUsername(username)!! }
+        try {
+            block()
+        } finally {
+            runBlocking { users.updatePasswordHash(original.id, original.passwordHash) }
+        }
+    }
+
     @Test
-    fun `a user can change their own password`() {
+    fun `a user can change their own password`() = withRestoredPassword("user") {
         val token = token("user", "user123")
         changePassword(token, current = "user123", new = "user-new-pass-1").expectStatus().isNoContent
 
@@ -52,7 +64,7 @@ class PasswordChangeIntegrationTest {
     }
 
     @Test
-    fun `an admin can change their own password`() {
+    fun `an admin can change their own password`() = withRestoredPassword("admin") {
         val token = token("admin", "admin123")
         changePassword(token, current = "admin123", new = "admin-new-pass-1").expectStatus().isNoContent
 

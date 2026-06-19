@@ -125,4 +125,12 @@ How AI (Claude) was used to build this service.
 
 **Built:** `POST /api/auth/change-password` — any authenticated user changes their **own** password (username comes from the JWT, never the request body). Verifies the current password (BCrypt, off the event loop), enforces new ≠ current and an 8-char minimum, then updates via a targeted `UPDATE` (no full-entity rewrite). Returns 204; 400 for wrong-current / reused / too-short. Postman gained a change + restore pair.
 
-**Verified:** 84 tests pass (6 integration — isolated with `@DirtiesContext` so password mutations don't leak into other suites — plus 3 service unit tests); Newman 32/32 assertions.
+**Verified:** 84 tests pass (6 integration + 3 service unit tests); Newman 32/32 assertions.
+
+## Database migrations (Flyway)
+
+**Asked for:** integrate Flyway.
+
+**Built:** Flyway owns the schema/seed and runs over **JDBC** (it has no R2DBC support) while the app runs on **R2DBC** — both pointed at the **same** in-memory H2 (shared db name + `DB_CLOSE_DELAY=-1` keeps it alive for the JVM). `schema.sql`/`data.sql` became `db/migration/V1__init.sql` (tables + the audit trigger) and `V2__seed_users.sql`; `spring.sql.init` is disabled. The H2 trigger registered via JDBC still fires on R2DBC writes.
+
+**Verified:** 84 tests pass — the integration suite proves migrate-over-JDBC then read-over-R2DBC end to end; `PasswordChangeIntegrationTest` switched to capture/restore because the shared in-memory DB no longer resets per context. (Postgres later = add `r2dbc-postgresql` + a JDBC URL + Postgres-flavoured migrations, since the H2 trigger is H2-specific.)

@@ -1,9 +1,20 @@
 spring:
   application:
     name: customermanagement
+  # Shared in-memory H2: Flyway migrates over JDBC and the app runs on R2DBC, both pointed
+  # at the same named in-mem database (DB_CLOSE_DELAY=-1 keeps it alive for the JVM).
+  r2dbc:
+    url: "r2dbc:h2:mem:///customerdb?options=DB_CLOSE_DELAY=-1"
+    username: sa
+    password: ""
+  flyway:
+    url: "jdbc:h2:mem:customerdb;DB_CLOSE_DELAY=-1"
+    user: sa
+    password: ""
+  # Flyway owns the schema/seed now; the old spring.sql.init scripts are gone.
   sql:
     init:
-      mode: always
+      mode: never
   webflux:
     problemdetails:
       enabled: true
