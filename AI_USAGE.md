@@ -134,3 +134,20 @@ How AI (Claude) was used to build this service.
 **Built:** Flyway owns the schema/seed and runs over **JDBC** (it has no R2DBC support) while the app runs on **R2DBC** — both pointed at the **same** in-memory H2 (shared db name + `DB_CLOSE_DELAY=-1` keeps it alive for the JVM). `schema.sql`/`data.sql` became `db/migration/V1__init.sql` (tables + the audit trigger) and `V2__seed_users.sql`; `spring.sql.init` is disabled. The H2 trigger registered via JDBC still fires on R2DBC writes.
 
 **Verified:** 84 tests pass — the integration suite proves migrate-over-JDBC then read-over-R2DBC end to end; `PasswordChangeIntegrationTest` switched to capture/restore because the shared in-memory DB no longer resets per context. (Postgres later = add `r2dbc-postgresql` + a JDBC URL + Postgres-flavoured migrations, since the H2 trigger is H2-specific.)
+
+## Frontend (React SPA)
+
+**Asked for:** a React + TypeScript frontend, full scope, with a component library.
+
+**Built:** a Vite + **React 19 + TypeScript** SPA in `frontend/` using **MUI**:
+
+- JWT login (token in `localStorage`; axios interceptors attach the bearer and bounce to `/login` on 401) and logout.
+- Customer list with **debounced search**, server-side **pagination & sorting**, and create/edit/delete dialogs — write actions are shown only to `ADMIN` (role-aware UI).
+- Profile page with **self-service password change**.
+- Protected routes and an app layout (nav, signed-in chip, logout).
+- **Allica Bank logo** on the login page (inline SVG — a placeholder for the official asset).
+- Backend: **CORS** enabled (`cors.allowed-origins`, defaulting to the Vite dev origin) so the browser app can call the API.
+
+**Email validation hardening:** the default `@Email` (and the browser's `type="email"`) accept addresses with no real domain (e.g. `test@t`). Tightened both sides with a matching regex requiring a dotted domain + TLD — `@Email(regexp=…)` on `CustomerRequest` (backend) and an inline field error in the create/edit form (frontend), so the two agree on what "valid" means.
+
+**Verified:** `npm run build` (TypeScript typecheck + Vite build) is clean; the CORS preflight is covered by a backend integration test against a live server; the whole SPA was driven end-to-end in a real browser (login → JWT → authorized data load → role-aware UI). **87 backend tests pass**, including a case asserting `test@t` is rejected.
