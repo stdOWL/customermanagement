@@ -151,3 +151,15 @@ How AI (Claude) was used to build this service.
 **Email validation hardening:** the default `@Email` (and the browser's `type="email"`) accept addresses with no real domain (e.g. `test@t`). Tightened both sides with a matching regex requiring a dotted domain + TLD — `@Email(regexp=…)` on `CustomerRequest` (backend) and an inline field error in the create/edit form (frontend), so the two agree on what "valid" means.
 
 **Verified:** `npm run build` (TypeScript typecheck + Vite build) is clean; the CORS preflight is covered by a backend integration test against a live server; the whole SPA was driven end-to-end in a real browser (login → JWT → authorized data load → role-aware UI). **87 backend tests pass**, including a case asserting `test@t` is rejected.
+
+## API documentation (OpenAPI examples + Swagger auto-auth)
+
+**Asked for:** richer OpenAPI — endpoint descriptions and example responses — plus Postman docs; then make Swagger apply the login token automatically instead of copy-pasting it into the Authorize dialog.
+
+**Built:**
+
+- **OpenAPI annotations** across every endpoint and DTO — `@Operation` summaries/descriptions, `@Tag` groups, `@Parameter` docs for the search/paging/sort params, `@Schema` field examples (e.g. `admin`, `jane.doe@example.com`), and `@ApiResponse` **example bodies** for each status code. The error examples are the real `application/problem+json` payloads (`Invalid username or password`, `A customer with that email already exists`, `Customer … not found`, `Rate limit exceeded…`). The OpenAPI `info` gained the login→Authorize flow, demo accounts, and the error/rate-limit conventions.
+- **Swagger auto-auth** — a springdoc `SwaggerIndexTransformer` injects a `responseInterceptor` into `swagger-initializer.js`, so a successful `POST /api/auth/login` auto-registers the returned `accessToken` as the `bearerAuth` credential (with `persistAuthorization`). The standard `/swagger-ui.html` is otherwise unchanged. *(Chosen by the user over a separate custom UI page or cookie-based auth.)*
+- **Postman guide** — [`postman/README.md`](postman/README.md): import, run order, Newman commands (incl. `--env-var baseUrl`), the environment-variable table, and coverage. The collection also gained a negative case asserting an invalid email (`test@t`) is rejected with `400`.
+
+**Verified:** booted the service and inspected `/v3/api-docs` (summaries, examples, schema examples all present); drove Swagger UI in a real browser — after executing login the bearer token was applied automatically, with no copy-paste. **88 backend tests pass** (incl. a guard test asserting the interceptor is injected); Newman 34/34 assertions.

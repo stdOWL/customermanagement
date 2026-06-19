@@ -83,9 +83,11 @@ curl -s localhost:8080/api/customers -X POST \
 | PUT | `/api/customers/{id}` | ADMIN | Update |
 | DELETE | `/api/customers/{id}` | ADMIN | Delete |
 
-**API docs:** Swagger UI at `/swagger-ui.html`, OpenAPI JSON at `/v3/api-docs` (both public;
-use the **Authorize** button to send a bearer token). A Postman collection + environment
-live in [`postman/`](postman/).
+**API docs:** Swagger UI at `/swagger-ui.html`, OpenAPI JSON at `/v3/api-docs` (both public).
+Every endpoint carries a description and example responses, and **running the login operation
+auto-applies the returned token** — no manual Authorize step needed. A Postman collection +
+environment live in [`postman/`](postman/); see [`postman/README.md`](postman/README.md) for
+the run/Newman guide.
 
 ## Configuration & environments
 
@@ -127,7 +129,7 @@ The app reads/writes via **R2DBC**; **Flyway** owns the schema and seed data and
 ./gradlew test            # unit + integration tests; writes a JaCoCo report
 ```
 
-84 tests covering services (MockK) and full HTTP flows (`WebTestClient`), including a
+88 tests covering services (MockK) and full HTTP flows (`WebTestClient`), including a
 Testcontainers-backed Redis test for the distributed rate limiter. Coverage report:
 `build/reports/jacoco/test/html/index.html`.
 
@@ -179,5 +181,6 @@ decisions** (and who made them), **what was implemented**, and **how each phase 
 verified**. It spans the initial setup/research, then authentication & login, customer
 management (CRUD + search), method-level authorization & audit logging, containerization &
 Kubernetes, the CI pipeline, a final review/hardening pass, self-service password change,
-and the Flyway integration. Each entry separates human decisions from AI-generated work and
-notes the trade-offs that were consciously accepted.
+the Flyway integration, the React frontend, and the API documentation (OpenAPI examples +
+Swagger auto-auth). Each entry separates human decisions from AI-generated work and notes the
+trade-offs that were consciously accepted.
