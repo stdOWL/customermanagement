@@ -19,11 +19,6 @@ spring:
     problemdetails:
       enabled: true
 
-server:
-  # Cloud Run / ingress terminates TLS and forwards plain HTTP with X-Forwarded-* headers.
-  # Honour them so generated URLs (e.g. the OpenAPI server URL Swagger UI calls) use https.
-  forward-headers-strategy: framework
-
 management:
   endpoints:
     web:
