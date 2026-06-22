@@ -49,6 +49,7 @@ jobs:
     name: Build & push image
     runs-on: ubuntu-latest
     needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
     timeout-minutes: 20
     permissions:
       contents: read
