@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ main, dev, qa, sandbox, prod ]
+    branches: [ dev, qa, sandbox, prod ]
   pull_request:
 
 permissions:
