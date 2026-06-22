@@ -12,3 +12,8 @@ management:
   health:
     redis:
       enabled: true
+
+server:
+  # Deployed behind a TLS-terminating proxy (Cloud Run / ingress) — honour X-Forwarded-*
+  # so generated URLs (e.g. the OpenAPI server URL Swagger UI calls) use the external https.
+  forward-headers-strategy: framework
