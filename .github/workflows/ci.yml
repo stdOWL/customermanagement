@@ -93,7 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     # Only the production line deploys; skipped on PRs and other branches.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/prod'
     timeout-minutes: 20
     permissions:
       contents: read
