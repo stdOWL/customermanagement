@@ -1,5 +1,13 @@
 # Customer Management Service
 
+[![CI](https://github.com/stdOWL/customermanagement/actions/workflows/ci.yml/badge.svg)](https://github.com/stdOWL/customermanagement/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Kotlin](https://img.shields.io/badge/Kotlin-1.9-7F52FF)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
+[![Cloud Run](https://img.shields.io/badge/Cloud%20Run-live-4285F4)](https://customer-management-hj57iqzdmq-nw.a.run.app)
+
+> **🔗 Live demo:** https://customer-management-hj57iqzdmq-nw.a.run.app — sign in as `admin` / `admin123` (or `user` / `user123`). API docs at [`/swagger-ui.html`](https://customer-management-hj57iqzdmq-nw.a.run.app/swagger-ui.html).
+
 A reactive customer-management backend built with **Spring Boot 3.5 (WebFlux)**, **Kotlin
 coroutines**, and **R2DBC**. It provides JWT authentication (login only — no
 self-registration), customer CRUD with search/pagination, per-IP rate limiting, a
